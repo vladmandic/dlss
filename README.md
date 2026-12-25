@@ -12,6 +12,14 @@ Models are hosted on HuggingFace at [`SD-Next/DLSS`](https://huggingface.co/SD-N
 
 ## Example
 
+**Sample input** (`sample/input.mp4`):
+
+<video src="https://raw.githubusercontent.com/vladmandic/dlss/main/sample/input.mp4" controls muted preload="metadata"></video>
+
+**Full chain output** (`sample/output.mp4`, NeuralRender -> FrameGen -> SuperRes):
+
+<video src="https://raw.githubusercontent.com/vladmandic/dlss/main/sample/output.mp4" controls muted preload="metadata"></video>
+
 ## Requirements
 
 - Python 3.10+
