@@ -14,11 +14,11 @@ Models are hosted on HuggingFace at [`SD-Next/DLSS`](https://huggingface.co/SD-N
 
 **Sample input** (`sample/input.mp4`):
 
-[![Input](https://github.com/user-attachments/assets/d0fa20d1-bb31-4bd0-8e8d-187643a6d45c)](https://github.com/user-attachments/assets/d0fa20d1-bb31-4bd0-8e8d-187643a6d45c)
+[![Input](https://github.com/user-attachments/assets/f1adb7de-5cc9-4b06-a499-cf7dd885509e)](https://github.com/user-attachments/assets/f1adb7de-5cc9-4b06-a499-cf7dd885509e)
 
 **Full chain output** (`sample/output.mp4`, NeuralRender -> FrameGen -> SuperRes):
 
-[![Output](https://github.com/user-attachments/assets/f1adb7de-5cc9-4b06-a499-cf7dd885509e)](https://github.com/user-attachments/assets/f1adb7de-5cc9-4b06-a499-cf7dd885509e)
+[![Output](https://github.com/user-attachments/assets/d0fa20d1-bb31-4bd0-8e8d-187643a6d45c)](https://github.com/user-attachments/assets/d0fa20d1-bb31-4bd0-8e8d-187643a6d45c)
 
 ## Requirements
 
