@@ -1,0 +1,55 @@
+[project]
+name = "dlss"
+version = "0.1.0"
+description = "Standalone DLSS-style video pipeline: NeuralRender (denoise/sharpen), FrameGen (frame interpolation), SuperRes (upscaling) in PyTorch"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "av>=12.0",
+    "huggingface-hub>=0.25",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "rich>=13.0",
+    "safetensors>=0.4",
+    "torch>=2.4",
+]
+
+[project.scripts]
+dlss = "dlss:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/nr_spec.json" = "src/nr_spec.json"
+"src/fg_spec.json" = "src/fg_spec.json"
+"src/vsr_spec.json" = "src/vsr_spec.json"
+
+[tool.uv]
+# keep dlss editable so repo layout (sample/, models/, dlss.py) is used at runtime
+package = true
+
+[tool.ruff]
+line-length = 180
+target-version = "py310"
+exclude = ["sample", "models"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E741",    # ambiguous variable names (l/O/I convention in model code)
+    "B904",    # raise-without-from inside except
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/nr_model.py" = ["E501"]

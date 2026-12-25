@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+
+# Models (downloaded from HuggingFace)
+models/
+*.safetensors
+
+# Outputs
+sample/output_*.mp4
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
