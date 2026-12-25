@@ -8,20 +8,15 @@ import numpy as np
 from rich import print as rp
 from rich import progress
 
-from src import (
-    FG_PROFILES,
-    NR_PROFILES,
-    VSR_PROFILES,
-    DLSSFGOptions,
-    DLSSFGPipeline,
-    DLSSFGSession,
-    DLSSNRPipeline,
-    DLSSNRTemporalOptions,
-    DLSSNRTemporalSession,
-    DLSSVSRPipeline,
-    DLSSVSRTemporalOptions,
-    DLSSVSRTemporalSession,
-)
+# `src` is a merged namespace package across madmom/, lyrics/ and dlss/ when
+# installed as workspace members (no src/__init__.py anywhere), so import the
+# pipeline classes from their concrete submodules instead of the package root
+from src.fg_pipeline import FG_PROFILES, DLSSFGOptions, DLSSFGPipeline, DLSSFGSession
+from src.nr_features import NR_PROFILES
+from src.nr_pipeline import DLSSNRPipeline
+from src.nr_temporal import DLSSNRTemporalOptions, DLSSNRTemporalSession
+from src.vsr_pipeline import VSR_PROFILES, DLSSVSRPipeline
+from src.vsr_temporal import DLSSVSRTemporalOptions, DLSSVSRTemporalSession
 
 _DIR = pathlib.Path(__file__).resolve().parent
 
