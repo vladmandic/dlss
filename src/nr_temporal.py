@@ -10,6 +10,9 @@ import torch
 from .nr_features import NR_PROFILES, NetworkGeometry, deterministic_noise, half, make_features, scaled_color
 from .nr_gpu_ops import compose_detail_torch, compose_head_torch, compose_temporal_torch, make_features_torch, sample_history_torch
 
+# cv2 is a C extension; astroid cannot resolve its attributes (E1101 false positives on every cv2.* access)
+# pylint: disable=no-member
+
 BLEND_SCALE = 0.73974609375  # half(blend_scale) of the recovered package
 
 

@@ -57,7 +57,12 @@ class DLSSNRPipeline:
 
     def __init__(self, weights: dict[str, torch.Tensor], *, device: str | torch.device = "auto", dtype: torch.dtype | None = None, graphs: bool = False, chunk: int = 131072):
         self.dtype = dtype
-        self.device = device
+        if device == "auto":
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        elif isinstance(device, str):
+            self.device = torch.device(device)
+        else:
+            self.device = device
         self.graphs = graphs
         validate_weights(weights)
         self._graph_cache: dict[tuple[int, int], tuple[torch.cuda.CUDAGraph, torch.Tensor, torch.Tensor]] = {}
@@ -229,26 +234,29 @@ class DLSSNRPipeline:
                 geometry=geometry,
                 control_mask=control_mask_t,
             )
-        else:
-            source = np.asarray(image, dtype=np.float32)
-            if source.ndim != 3 or source.shape[2] != 3:
-                raise ValueError("image must be (height, width, 3)")
-            processing = source
-            if processing_scale != 1:
-                processing = resample(
-                    source,
-                    int(round(source.shape[1] * processing_scale)),
-                    int(round(source.shape[0] * processing_scale)),
-                )
-            geometry = NetworkGeometry.vendor_aligned(processing.shape[1], processing.shape[0])
-            features = make_features(processing, frame_index=frame_index, geometry=geometry, control_mask=control_mask, **controls)
-            return PreparedFrame(
-                source=source,
-                processing=processing,
-                features=features,
-                geometry=geometry,
-                control_mask=control_mask,
+
+        source = np.asarray(image, dtype=np.float32)
+        if source.ndim != 3 or source.shape[2] != 3:
+            raise ValueError("image must be (height, width, 3)")
+        if scale != 1:
+            # mirror the GPU branch: `scale` pre-resizes the source before processing_scale
+            source = resample(source, int(round(source.shape[1] * scale)), int(round(source.shape[0] * scale)))
+        processing = source
+        if processing_scale != 1:
+            processing = resample(
+                source,
+                int(round(source.shape[1] * processing_scale)),
+                int(round(source.shape[0] * processing_scale)),
             )
+        geometry = NetworkGeometry.vendor_aligned(processing.shape[1], processing.shape[0])
+        features = make_features(processing, frame_index=frame_index, geometry=geometry, control_mask=control_mask, **controls)
+        return PreparedFrame(
+            source=source,
+            processing=processing,
+            features=features,
+            geometry=geometry,
+            control_mask=control_mask,
+        )
     def finish(
         self,
         prepared: PreparedFrame,

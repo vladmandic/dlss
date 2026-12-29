@@ -266,47 +266,51 @@ def dlss(args) -> None:
     task = pbar.add_task(description=f"{args.input}", total=total_frames if total_frames else None)
     t_start = time.perf_counter()
 
-    with pbar:
-        for frame in in_container.decode(video=0):
-            i += 1
-            if args.max_frames > 0 and i > args.max_frames:
-                break
-            in_nd = frame.to_ndarray(format="rgb24").astype("float32") / 255.0
-            t_frame = time.perf_counter()
+    try:
+        with pbar:
+            for frame in in_container.decode(video=0):
+                i += 1
+                if 0 < args.max_frames < i:
+                    break
+                in_nd = frame.to_ndarray(format="rgb24").astype("float32") / 255.0
+                t_frame = time.perf_counter()
 
-            current_frames = [in_nd]
-            for stage_char in ops:
-                next_frames = []
-                for f in current_frames:
-                    if stage_char == "n" and nr_session is not None:
-                        next_frames.append(nr_session(f))
-                    elif stage_char == "f" and fg_session is not None:
-                        next_frames.extend(fg_session(f))
-                    elif stage_char == "s" and vsr_session is not None:
-                        next_frames.append(vsr_session(f))
-                    else:
-                        next_frames.append(f)
-                current_frames = next_frames
-            final_frames = current_frames
+                current_frames = [in_nd]
+                for stage_char in ops:
+                    next_frames = []
+                    for f in current_frames:
+                        if stage_char == "n" and nr_session is not None:
+                            next_frames.append(nr_session(f))
+                        elif stage_char == "f" and fg_session is not None:
+                            next_frames.extend(fg_session(f))
+                        elif stage_char == "s" and vsr_session is not None:
+                            next_frames.append(vsr_session(f))
+                        else:
+                            next_frames.append(f)
+                    current_frames = next_frames
+                final_frames = current_frames
 
-            total_produced_frames += len(final_frames)
-            pbar.update(task, advance=1, description=f"in={in_nd.shape} out={final_frames[0].shape} produced={len(final_frames)} time={(time.perf_counter() - t_frame):.3f}")
+                total_produced_frames += len(final_frames)
+                pbar.update(task, advance=1, description=f"in={in_nd.shape} out={final_frames[0].shape} produced={len(final_frames)} time={(time.perf_counter() - t_frame):.3f}")
 
-            if ou_stream is not None:
-                if ou_stream.width is None:
-                    ou_stream.height, ou_stream.width, _ = final_frames[0].shape
-                for of in final_frames:
-                    ou_bytes = (255.0 * np.clip(of, 0.0, 1.0)).astype("uint8")
-                    output_frame = encode_frame(ou_bytes, ou_stream.pix_fmt)
-                    for packet in ou_stream.encode(output_frame):
-                        ou_container.mux(packet)
+                if ou_stream is not None:
+                    if ou_stream.width is None:
+                        ou_stream.height, ou_stream.width, _ = final_frames[0].shape
+                    for of in final_frames:
+                        ou_bytes = (255.0 * np.clip(of, 0.0, 1.0)).astype("uint8")
+                        output_frame = encode_frame(ou_bytes, ou_stream.pix_fmt)
+                        for packet in ou_stream.encode(output_frame):
+                            ou_container.mux(packet)
 
-    if ou_stream is not None:
-        for packet in ou_stream.encode():
-            ou_container.mux(packet)
-        ou_container.close()
+        if ou_stream is not None:
+            for packet in ou_stream.encode():
+                ou_container.mux(packet)
+    finally:
+        # close even on error paths so a partially muxed output stays playable
+        if ou_stream is not None:
+            ou_container.close()
+        in_container.close()
 
-    in_container.close()
     t_total = time.perf_counter() - t_start
     rp(f'Complete: output="{args.output}" in_frames={i} out_frames={total_produced_frames} time={t_total:.3f} fps={(total_produced_frames / t_total):.2f}')
 

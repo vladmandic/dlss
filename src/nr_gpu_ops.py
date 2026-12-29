@@ -22,15 +22,15 @@ def deterministic_noise_torch(
     yy = torch.arange(height, dtype=torch.int32, device=device).unsqueeze(1).expand(height, width)
     xx = torch.arange(width, dtype=torch.int32, device=device).unsqueeze(0).expand(height, width)
 
-    C1 = _to_i32(0xD8163841)
-    C2 = _to_i32(0x8DA6B343)
-    C3 = _to_i32(int(frame_index) * 0x9E3779B9)
-    C4 = _to_i32(0x243F6A88)
+    c1 = _to_i32(0xD8163841)
+    c2 = _to_i32(0x8DA6B343)
+    c3 = _to_i32(int(frame_index) * 0x9E3779B9)
+    c4 = _to_i32(0x243F6A88)
 
-    seed = yy * C1
-    seed = seed ^ (xx * C2)
-    seed = seed ^ C3
-    seed = seed ^ C4
+    seed = yy * c1
+    seed = seed ^ (xx * c2)
+    seed = seed ^ c3
+    seed = seed ^ c4
 
     # dynamic shift mix
     shift = (seed.bitwise_right_shift(28)) + 4
@@ -90,7 +90,8 @@ def make_features_torch(
     tone = torch.tensor(local_tone_strength, device=device, dtype=torch.float16).to(dtype)
 
     if control_mask is not None:
-        structure = torch.tensor(0.0, device=device, dtype=dtype)
+        # the mask modulates the local strengths (channel 12 mirrors the CPU reference)
+        structure = torch.tensor(local_structure_strength, device=device, dtype=torch.float16).to(dtype)
         skin_structure = torch.tensor(0.0, device=device, dtype=dtype)
         automatic_structure = torch.tensor(0.0, device=device, dtype=dtype)
     elif skin_structure_strength is not None or mask_structure_strength is not None:
@@ -181,16 +182,16 @@ def gaussian_blur_torch(img_tensor: torch.Tensor, radius: float = 4.0) -> torch.
 
     # Convert to NCHW
     x = img_tensor.unsqueeze(0).permute(0, 3, 1, 2)  # (1, C, H, W)
-    C = x.shape[1]
+    channels = x.shape[1]
 
-    kx = kernel.view(1, 1, 1, -1).expand(C, 1, 1, -1)
-    ky = kernel.view(1, 1, -1, 1).expand(C, 1, -1, 1)
+    kx = kernel.view(1, 1, 1, -1).expand(channels, 1, 1, -1)
+    ky = kernel.view(1, 1, -1, 1).expand(channels, 1, -1, 1)
 
     x_pad_x = F.pad(x, (extent, extent, 0, 0), mode="replicate")
-    blurred_x = F.conv2d(x_pad_x, kx, groups=C)
+    blurred_x = F.conv2d(x_pad_x, kx, groups=channels)
 
     x_pad_y = F.pad(blurred_x, (0, 0, extent, extent), mode="replicate")
-    blurred = F.conv2d(x_pad_y, ky, groups=C)
+    blurred = F.conv2d(x_pad_y, ky, groups=channels)
 
     return blurred.squeeze(0).permute(1, 2, 0)
 

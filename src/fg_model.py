@@ -76,7 +76,8 @@ class SynthesisBlock(nn.Module):
         return outs[0], outs[1], outs[2]  # flow (4), mask (1), residual (3)
 
 
-class NeuralFrameGenModel(nn.Module):
+# by design: fg_pipeline calls forward_block0/forward_block1 directly; there is no plain forward()
+class NeuralFrameGenModel(nn.Module):  # pylint: disable=abstract-method
     """Neural Frame Generation network composed of Block0 and Block1."""
 
     def __init__(self, weights: dict[str, torch.Tensor]):

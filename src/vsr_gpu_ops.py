@@ -58,16 +58,18 @@ def resample_torch(
         image = image.unsqueeze(0)
         squeeze = True
 
-    if image.shape[2] == height and image.shape[3] == width:
-        out = image
-    else:
-        out = F.interpolate(
+    same_size = image.shape[2] == height and image.shape[3] == width
+    out = (
+        image
+        if same_size
+        else F.interpolate(
             image,
             size=(height, width),
             mode=mode,
             align_corners=False,
-            antialias=True if mode in ("bilinear", "bicubic") else False,
+            antialias=mode in ("bilinear", "bicubic"),
         )
+    )
 
     if squeeze:
         out = out.squeeze(0)
