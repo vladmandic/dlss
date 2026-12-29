@@ -20,6 +20,22 @@ from src.vsr_temporal import DLSSVSRTemporalOptions, DLSSVSRTemporalSession
 
 _DIR = pathlib.Path(__file__).resolve().parent
 
+# encoders whose output stream carries 10-bit samples (the "auto" pix-fmt rule)
+_TEN_BIT_ENCODERS = frozenset({"libsvtav1", "libx265", "hevc_nvenc"})
+
+
+def encode_frame(frame_bytes: np.ndarray, pix_fmt: str) -> "av.VideoFrame":
+    """Build an encodable frame from RGB8 bytes in the stream's pixel format.
+
+    The pipeline works in float RGB; the output stream may carry 10-bit
+    samples. Converting via reformat() keeps the 10-bit precision instead of
+    truncating to the 8-bit default.
+    """
+    frame = av.VideoFrame.from_ndarray(frame_bytes, format="rgb24")
+    if frame.format.name != pix_fmt:
+        frame = frame.reformat(format=pix_fmt)
+    return frame
+
 
 def _resolve(*candidates: pathlib.Path) -> pathlib.Path:
     """Return the first existing candidate path; used to locate repo assets."""
@@ -75,6 +91,14 @@ def parse_args():
     io_group.add_argument("--max-frames", type=int, default=0, help="Max input frames to process (0 = all)")
     io_group.add_argument("--codec", type=str, default="libsvtav1", help="Output video encoder (e.g. libsvtav1, libx264, libvpx-vp9)")
     io_group.add_argument("--crf", type=int, default=35, help="Video encoding quality (AV1 range: 0-63, default: 35)")
+    io_group.add_argument(
+        "--pix-fmt",
+        type=str,
+        default="auto",
+        choices=["auto", "yuv420p", "yuv420p10le"],
+        help="Output pixel format (auto: 10-bit for av1/hevc encoders, else 8-bit)",
+    )
+    io_group.add_argument("--preset", type=str, default=None, help="Encoder preset (e.g. 6 for libsvtav1, medium for libx264); omit to keep the encoder default")
 
     io_group.add_argument("--model-dir", type=str, default=str(MODELS_DIR), help="Directory containing model safetensors files (downloaded from HuggingFace if missing)")
     io_group.add_argument("--no-download", action="store_true", help="Do not download missing models from HuggingFace (bypass stages with missing models)")
@@ -207,8 +231,16 @@ def dlss(args) -> None:
     if args.output:
         ou_container = av.open(args.output, "w")
         ou_stream = ou_container.add_stream(args.codec, rate=out_fps)
-        ou_stream.pix_fmt = "yuv420p"
-        ou_stream.options = {"crf": str(args.crf)}
+        # the 10-bit families (av1/hevc) encode in 10-bit: an 8-bit intermediate
+        # would silently downgrade everything encoded downstream of it
+        pix_fmt = args.pix_fmt
+        if pix_fmt == "auto":
+            pix_fmt = "yuv420p10le" if args.codec in ("libsvtav1", "libx265", "hevc_nvenc") else "yuv420p"
+        ou_stream.pix_fmt = pix_fmt
+        options = {"crf": str(args.crf)}
+        if args.preset:
+            options["preset"] = args.preset
+        ou_stream.options = options
         if in_stream.width and in_stream.height:
             v_scale = vsr_session.options.scale if vsr_session else 1.0
             ou_stream.width = int(round(in_stream.width * v_scale))
@@ -265,7 +297,7 @@ def dlss(args) -> None:
                     ou_stream.height, ou_stream.width, _ = final_frames[0].shape
                 for of in final_frames:
                     ou_bytes = (255.0 * np.clip(of, 0.0, 1.0)).astype("uint8")
-                    output_frame = av.VideoFrame.from_ndarray(ou_bytes, format="rgb24")
+                    output_frame = encode_frame(ou_bytes, ou_stream.pix_fmt)
                     for packet in ou_stream.encode(output_frame):
                         ou_container.mux(packet)
 
