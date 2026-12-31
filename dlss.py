@@ -238,6 +238,10 @@ def dlss(args) -> None:
             pix_fmt = "yuv420p10le" if args.codec in ("libsvtav1", "libx265", "hevc_nvenc") else "yuv420p"
         ou_stream.pix_fmt = pix_fmt
         options = {"crf": str(args.crf)}
+        if args.codec.endswith("_nvenc"):
+            # nvenc ignores the generic crf stream option: rate-control
+            # through the nvenc options (unbounded VBR at the cq rate)
+            options = {"rc": "vbr", "cq": str(args.crf), "-b:v": "0"}
         if args.preset:
             options["preset"] = args.preset
         ou_stream.options = options
